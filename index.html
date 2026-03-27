@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>מחשבון חיסכון - שליטה ברורה</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 20px; }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.1);
+        }
+        h1 { text-align: center; color: #0066cc; }
+        .field {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        input {
+            width: 100%;
+            padding: 14px;
+            font-size: 18px;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+        }
+        .calc-button {
+            margin-top: 8px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .calc-button:hover { background: #218838; }
+        .result {
+            margin: 35px 0;
+            padding: 25px;
+            background: #e6f7ff;
+            border-radius: 15px;
+            font-size: 26px;
+            text-align: center;
+            min-height: 110px;
+        }
+        button.main {
+            width: 100%;
+            padding: 16px;
+            font-size: 20px;
+            margin-top: 10px;
+        }
+        .note { text-align: center; color: #555; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧮 מחשבון חיסכון ומשיכות</h1>
+        <p style="text-align:center;">בחר איזה ערך אתה רוצה שהמחשבון יחשב</p>
+
+        <div class="field">
+            <label>1. סכום ראשוני (₪)</label>
+            <input type="number" id="initial" placeholder="למשל: 2353268" oninput="autoCalculate()">
+            <button class="calc-button" onclick="calculateSpecific('initial')">חשב את הסכום הראשוני</button>
+        </div>
+
+        <div class="field">
+            <label>2. ריבית שנתית (%)</label>
+            <input type="number" id="rate" step="0.01" value="10" oninput="autoCalculate()">
+            <button class="calc-button" onclick="calculateSpecific('rate')">חשב את הריבית</button>
+        </div>
+
+        <div class="field">
+            <label>3. מספר שנים</label>
+            <input type="number" id="years" step="0.1" value="5" oninput="autoCalculate()">
+            <button class="calc-button" onclick="calculateSpecific('years')">חשב את מספר השנים</button>
+        </div>
+
+        <div class="field">
+            <label>4. משיכה חודשית (₪)</label>
+            <input type="number" id="monthly" value="50000" oninput="autoCalculate()">
+            <button class="calc-button" onclick="calculateSpecific('monthly')">חשב את המשיכה החודשית</button>
+        </div>
+
+        <button class="main" onclick="autoCalculate()" style="background:#0066cc; color:white; border:none; border-radius:10px;">חשב עכשיו</button>
+        <button class="main" onclick="clearAll()" style="background:#666; color:white;">נקה הכל</button>
+
+        <div class="result" id="result">
+            לחץ על אחד הכפתורים "חשב את ..." או מלא 3 שדות
+        </div>
+
+        <div class="note">
+            • לחץ על הכפתור הירוק מתחת לשדה שתרצה שהמחשבון יחשב<br>
+            • 3 השדות האחרים חייבים להיות מלאים
+        </div>
+    </div>
+
+    <script>
+        function calculateSpecific(target) {
+            // רוקן את השדה שנרצה לחשב
+            if (target === 'initial') document.getElementById('initial').value = '';
+            if (target === 'rate') document.getElementById('rate').value = '';
+            if (target === 'years') document.getElementById('years').value = '';
+            if (target === 'monthly') document.getElementById('monthly').value = '';
+
+            autoCalculate();
+        }
+
+        function autoCalculate() {
+            let initial = parseFloat(document.getElementById('initial').value) || 0;
+            let rateAnnual = parseFloat(document.getElementById('rate').value) || 0;
+            let years = parseFloat(document.getElementById('years').value) || 0;
+            let monthly = parseFloat(document.getElementById('monthly').value) || 0;
+
+            const r = rateAnnual / 100 / 12;
+            const n = years * 12;
+
+            let resultHTML = "מלא 3 שדות ולחץ על כפתור החישוב של הפרמטר שחסר";
+
+            if (initial === 0) {
+                let p = (r === 0) ? monthly * n : monthly * (1 - Math.pow(1 + r, -n)) / r;
+                resultHTML = `סכום ראשוני:<br><strong style="color:#0066cc; font-size:32px;">${Math.round(p).toLocaleString()} ₪</strong>`;
+            } 
+            else if (rateAnnual === 0) {
+                let low = 0.0001, high = 2;
+                for (let i = 0; i < 70; i++) {
+                    let mid = (low + high) / 2;
+                    let pv = monthly * (1 - Math.pow(1 + mid, -n)) / mid;
+                    if (pv > initial) high = mid; else low = mid;
+                }
+                let calcRate = low * 12 * 100;
+                resultHTML = `ריבית שנתית:<br><strong style="color:#0066cc; font-size:32px;">${calcRate.toFixed(2)} %</strong>`;
+            } 
+            else if (years === 0) {
+                let y = 0;
+                if (r === 0) y = initial / monthly / 12;
+                else {
+                    const ratio = initial * r / monthly;
+                    y = (ratio >= 1) ? 999 : -Math.log(1 - ratio) / (r * 12);
+                }
+                resultHTML = `מספר שנים:<br><strong style="color:#0066cc; font-size:32px;">${y.toFixed(2)} שנים</strong>`;
+            } 
+            else if (monthly === 0) {
+                let pmt = (r === 0) ? initial / n : initial * r / (1 - Math.pow(1 + r, -n));
+                resultHTML = `משיכה חודשית:<br><strong style="color:#0066cc; font-size:32px;">${Math.round(pmt).toLocaleString()} ₪</strong>`;
+            }
+
+            document.getElementById('result').innerHTML = resultHTML;
+        }
+
+        function clearAll() {
+            document.getElementById('initial').value = '';
+            document.getElementById('rate').value = '10';
+            document.getElementById('years').value = '5';
+            document.getElementById('monthly').value = '50000';
+            document.getElementById('result').innerHTML = 'מלא 3 שדות ולחץ על כפתור החישוב';
+        }
+
+        // חישוב ראשוני
+        window.onload = autoCalculate;
+    </script>
+</body>
+</html>
